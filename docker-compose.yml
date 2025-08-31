@@ -1,46 +1,43 @@
 version: "3.8"
 
 services:
+  web:
+    build: .
+    command: python manage.py runserver 0.0.0.0:8000
+    volumes:
+      - .:/app
+    ports:
+      - "8000:8000"
+    environment:
+      - IS_DOCKER=true
+      - DATABASE_URL=postgres://property_user:property_password@db:5432/property_db
+      - REDIS_URL=redis://redis:6379/1
+    depends_on:
+      - db
+      - redis
+
   db:
     image: postgres:latest
     container_name: postgres_db
+    environment:
+      - POSTGRES_DB=property_db
+      - POSTGRES_USER=property_user
+      - POSTGRES_PASSWORD=property_password
     ports:
       - "5432:5432"
-    environment:
-      POSTGRES_DB: property_db
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-    networks:
-      - backend-network
+      - postgres_data:/var/lib/postgresql/data/
+    restart: unless-stopped
 
   redis:
     image: redis:latest
     container_name: redis_cache
     ports:
       - "6379:6379"
-    networks:
-      - backend-network
-
-  web:
-    build: .
-    command: python manage.py runserver 0.0.0.0:8000
     volumes:
-      - .:/code
-    ports:
-      - "8000:8000"
-    depends_on:
-      - db
-      - redis
-    environment:
-      - DATABASE_URL=postgres://postgres:postgres@db:5432/property_db
-      - REDIS_URL=redis://redis:6379/1
-    networks:
-      - backend-network
-
-networks:
-  backend-network:
+      - redis_data:/data
+    restart: unless-stopped
 
 volumes:
   postgres_data:
+  redis_data:
